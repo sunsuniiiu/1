@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>在线投票程序</title>
+    <style>
+        /* 全局样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* 卡片布局样式 */
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(106, 27, 154, 0.1);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            min-height: 400px;
+        }
+
+        .card-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .card-title {
+            font-size: 28px;
+            color: #8e24aa;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .card-subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* 表单元素样式 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #ab47bc;
+        }
+
+        .option-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .option-input input {
+            flex: 1;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary {
+            background: #ab47bc;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #8e24aa;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(171, 71, 188, 0.3);
+        }
+
+        .btn-secondary {
+            background: #757575;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #616161;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+
+        .btn-danger:hover {
+            background: #d32f2f;
+        }
+
+        .btn-success {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #388e3c;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        /* 投票选项样式 */
+        .vote-option {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .vote-option:hover {
+            border-color: #ab47bc;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(171, 71, 188, 0.1);
+        }
+
+        .vote-option.voted {
+            border-color: #4caf50;
+            background: #e8f5e8;
+        }
+
+        .vote-option.disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .option-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .option-title {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .option-stats {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        /* 进度条样式 */
+        .progress-bar {
+            background: #e0e0e0;
+            border-radius: 10px;
+            height: 8px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #ab47bc, #ce93d8);
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        /* 结果显示样式 */
+        .results-summary {
+            background: #f3e5f5;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .total-votes {
+            font-size: 24px;
+            font-weight: 600;
+            color: #8e24aa;
+        }
+
+        .winner-badge {
+            display: inline-block;
+            background: #4caf50;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            margin-left: 8px;
+        }
+
+        /* 视图切换 */
+        .view {
+            display: none;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            
+            .card-title {
+                font-size: 24px;
+            }
+            
+            .btn-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 创建投票视图 -->
+        <div id="create-view" class="view active">
+            <div class="card-header">
+                <h1 class="card-title">林宥嘉最好听的歌曲投票</h1>
+                <p class="card-subtitle">选出你心目中林宥嘉的 Best Song</p>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">投票标题</label>
+                <input type="text" id="vote-title" class="form-input" placeholder="请输入投票标题" value="林宥嘉最好听的歌曲投票">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">投票选项</label>
+                <div id="options-container">
+                    <div class="option-input">
+                        <input type="text" class="form-input option-text" placeholder="选项 1" value="说谎">
+                        <button class="btn btn-danger" onclick="removeOption(this)">删除</button>
+                    </div>
+                    <div class="option-input">
+                        <input type="text" class="form-input option-text" placeholder="选项 2" value="残酷月光">
+                        <button class="btn btn-danger" onclick="removeOption(this)">删除</button>
+                    </div>
+                    <div class="option-input">
+                        <input type="text" class="form-input option-text" placeholder="选项 3" value="成全">
+                        <button class="btn btn-danger" onclick="removeOption(this)">删除</button>
+                    </div>
+                    <div class="option-input">
+                        <input type="text" class="form-input option-text" placeholder="选项 4" value="浪费">
+                        <button class="btn btn-danger" onclick="removeOption(this)">删除</button>
+                    </div>
+                </div>
+                <button class="btn btn-secondary" onclick="addOption()" style="margin-top: 10px;">添加选项</button>
+            </div>
+            
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="createVote()">创建投票</button>
+            </div>
+        </div>
+
+        <!-- 投票/结果视图 -->
+        <div id="vote-view" class="view">
+            <div class="card-header">
+                <h1 class="card-title" id="vote-title-display"></h1>
+                <p class="card-subtitle">点击下方选项进行投票</p>
+            </div>
+            
+            <div id="vote-results" class="results-summary" style="display: none;">
+                <div class="total-votes">总投票数：<span id="total-votes-count">0</span></div>
+            </div>
+            
+            <div id="vote-options"></div>
+            
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="backToCreate()">返回创建</button>
+                <button class="btn btn-danger" onclick="resetVote()">重置投票</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 状态管理
+        let voteState = {
+            title: '',
+            options: [],
+            votes: {},
+            hasVoted: false,
+            totalVotes: 0
+        };
+
+        // 存储管理
+        const STORAGE_KEY = 'onlineVoteData';
+        const VOTED_KEY = 'hasVoted';
+
+        // 初始化应用
+        function initApp() {
+            loadVoteData();
+            if (voteState.title && voteState.options.length > 0) {
+                showVoteView();
+            }
+        }
+
+        // 加载投票数据
+        function loadVoteData() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            if (savedData) {
+                try {
+                    const data = JSON.parse(savedData);
+                    voteState = { ...voteState, ...data };
+                    voteState.hasVoted = localStorage.getItem(VOTED_KEY) === 'true';
+                } catch (e) {
+                    console.error('加载数据失败:', e);
+                }
+            }
+        }
+
+        // 保存投票数据
+        function saveVoteData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                title: voteState.title,
+                options: voteState.options,
+                votes: voteState.votes,
+                totalVotes: voteState.totalVotes
+            }));
+        }
+
+        // 创建投票
+        function createVote() {
+            const title = document.getElementById('vote-title').value.trim();
+            const optionInputs = document.querySelectorAll('.option-text');
+            const options = Array.from(optionInputs)
+                .map(input => input.value.trim())
+                .filter(text => text.length > 0);
+
+            if (!title) {
+                alert('请输入投票标题！');
+                return;
+            }
+
+            if (options.length < 2) {
+                alert('至少需要2个选项！');
+                return;
+            }
+
+            // 初始化投票状态
+            voteState.title = title;
+            voteState.options = options;
+            voteState.votes = {};
+            voteState.hasVoted = false;
+            voteState.totalVotes = 0;
+
+            // 初始化每个选项的票数
+            options.forEach(option => {
+                voteState.votes[option] = 0;
+            });
+
+            saveVoteData();
+            showVoteView();
+        }
+
+        // 显示投票视图
+        function showVoteView() {
+            document.getElementById('create-view').classList.remove('active');
+            document.getElementById('vote-view').classList.add('active');
+            
+            document.getElementById('vote-title-display').textContent = voteState.title;
+            renderVoteOptions();
+            updateResults();
+        }
+
+        // 渲染投票选项
+        function renderVoteOptions() {
+            const container = document.getElementById('vote-options');
+            container.innerHTML = '';
+
+            voteState.options.forEach(option => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'vote-option';
+                
+                if (voteState.hasVoted) {
+                    optionDiv.classList.add('disabled');
+                    if (voteState.votes[option] === Math.max(...Object.values(voteState.votes))) {
+                        optionDiv.classList.add('voted');
+                    }
+                }
+
+                const percentage = voteState.totalVotes > 0 ? 
+                    ((voteState.votes[option] / voteState.totalVotes) * 100).toFixed(1) : 0;
+
+                optionDiv.innerHTML = `
+                    <div class="option-header">
+                        <span class="option-title">${option}</span>
+                        <div class="option-stats">
+                            <span>${voteState.votes[option]} 票</span>
+                            <span>${percentage}%</span>
+                            ${voteState.hasVoted && voteState.votes[option] === Math.max(...Object.values(voteState.votes)) ? 
+                                '<span class="winner-badge">领先</span>' : ''}
+                        </div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${percentage}%"></div>
+                    </div>
+                `;
+
+                if (!voteState.hasVoted) {
+                    optionDiv.onclick = () => vote(option);
+                }
+
+                container.appendChild(optionDiv);
+            });
+        }
+
+        // 投票功能
+        function vote(option) {
+            if (voteState.hasVoted) {
+                alert('您已经投过票了！');
+                return;
+            }
+
+            voteState.votes[option]++;
+            voteState.totalVotes++;
+            voteState.hasVoted = true;
+
+            localStorage.setItem(VOTED_KEY, 'true');
+            saveVoteData();
+            
+            renderVoteOptions();
+            updateResults();
+            
+            // 显示投票成功提示
+            showVoteSuccess();
+        }
+
+        // 显示投票成功
+        function showVoteSuccess() {
+            const successDiv = document.createElement('div');
+            successDiv.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #4caf50;
+                color: white;
+                padding: 16px 24px;
+                border-radius: 8px;
+                box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+                z-index: 1000;
+                font-weight: 500;
+            `;
+            successDiv.textContent = '投票成功！感谢您的参与';
+            document.body.appendChild(successDiv);
+
+            setTimeout(() => {
+                document.body.removeChild(successDiv);
+            }, 3000);
+        }
+
+        // 更新结果显示
+        function updateResults() {
+            const resultsDiv = document.getElementById('vote-results');
+            const totalVotesSpan = document.getElementById('total-votes-count');
+            
+            if (voteState.totalVotes > 0) {
+                resultsDiv.style.display = 'block';
+                totalVotesSpan.textContent = voteState.totalVotes;
+            } else {
+                resultsDiv.style.display = 'none';
+            }
+        }
+
+        // 添加选项
+        function addOption() {
+            const container = document.getElementById('options-container');
+            const optionCount = container.children.length + 1;
+            
+            const optionDiv = document.createElement('div');
+            optionDiv.className = 'option-input';
+            optionDiv.innerHTML = `
+                <input type="text" class="form-input option-text" placeholder="选项 ${optionCount}">
+                <button class="btn btn-danger" onclick="removeOption(this)">删除</button>
+            `;
+            
+            container.appendChild(optionDiv);
+        }
+
+        // 删除选项
+        function removeOption(button) {
+            const container = document.getElementById('options-container');
+            if (container.children.length <= 2) {
+                alert('至少需要保留2个选项！');
+                return;
+            }
+            
+            button.parentElement.remove();
+        }
+
+        // 返回创建视图
+        function backToCreate() {
+            document.getElementById('vote-view').classList.remove('active');
+            document.getElementById('create-view').classList.add('active');
+            
+            // 重置表单
+            document.getElementById('vote-title').value = '林宥嘉最好听的歌曲投票';
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = `
+                <div class="option-input">
+                    <input type="text" class="form-input option-text" placeholder="选项 1" value="说谎">
+                    <button class="btn btn-danger" onclick="removeOption(this)">删除</button>
+                </div>
+                <div class="option-input">
+                    <input type="text" class="form-input option-text" placeholder="选项 2" value="残酷月光">
+                    <button class="btn btn-danger" onclick="removeOption(this)">删除</button>
+                </div>
+                <div class="option-input">
+                    <input type="text" class="form-input option-text" placeholder="选项 3" value="成全">
+                    <button class="btn btn-danger" onclick="removeOption(this)">删除</button>
+                </div>
+                <div class="option-input">
+                    <input type="text" class="form-input option-text" placeholder="选项 4" value="浪费">
+                    <button class="btn btn-danger" onclick="removeOption(this)">删除</button>
+                </div>
+            `;
+        }
+
+        // 重置投票
+        function resetVote() {
+            if (confirm('确定要重置投票吗？这将清除所有投票数据。')) {
+                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem(VOTED_KEY);
+                voteState = {
+                    title: '',
+                    options: [],
+                    votes: {},
+                    hasVoted: false,
+                    totalVotes: 0
+                };
+                backToCreate();
+            }
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
